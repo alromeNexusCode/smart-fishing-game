@@ -21,6 +21,10 @@ const finalScoreElement = document.getElementById('finalScore');
 const bestScoreElement = document.getElementById('bestScore');
 const fishCaughtElement = document.getElementById('fishCaught');
 const resultTitle = document.getElementById('resultTitle');
+const fishingLine = document.querySelector('.fishing-line');
+const bait = document.querySelector('.bait');
+const biteEffect = document.querySelector('.bite-effect');
+const hookPoint = document.querySelector('.hook-point');
 
 // حالات السمكة المختلفة
 const FISH_STATES = {
@@ -28,6 +32,7 @@ const FISH_STATES = {
     EXCITED: 'excited', 
     TEMPTED: 'tempted',
     HITTING: 'hitting',
+    BITE: 'bite',
     ESCAPE: 'escape',
     CAUGHT: 'caught'
 };
@@ -37,12 +42,16 @@ let currentFishState = FISH_STATES.CAUTIOUS;
 let stateChangeTimer = null;
 let clickWindowTimer = null;
 let wasInClickWindow = false;
+let fishNearBait = false;
+let biteTriggered = false;
+let audioContext = null;
 
 // التهيئة
 document.addEventListener('DOMContentLoaded', function() {
     updateHighScore();
     setupEventListeners();
     createBubbles();
+    initAudio();
     spawnSmartFish();
 });
 
@@ -57,6 +66,9 @@ function setupEventListeners() {
             attemptCatch();
         }
     });
+    
+    // مستمع لبدء audio context عند أول تفاعل
+    document.addEventListener('click', initAudio, { once: true });
 }
 
 // بدء اللعبة
@@ -67,6 +79,8 @@ function startGame() {
     score = 0;
     fishCaught = 0;
     timeLeft = 60;
+    fishNearBait = false;
+    biteTriggered = false;
     
     updateScore();
     updateTimer();
@@ -116,6 +130,11 @@ function endGame() {
     fishCaughtElement.textContent = fishCaught;
     
     resultsModal.classList.remove('hidden');
+    
+    // إيقاف الأصوات
+    if (audioContext) {
+        audioContext.suspend();
+    }
 }
 
 // تحديث النتائج
@@ -187,7 +206,7 @@ function startSmartFishBehavior() {
     if (gameState !== 'playing' || !currentFish) return;
     
     // تغيير الحالة بطريقة ذكية
-    const states = [FISH_STATES.CAUTIOUS, FISH_STATES.EXCITED, FISH_STATES.TEMPTED];
+    const states = [FISH_STATES.CAUTIOUS, FISH_STATES.EXCITED, FISH_STATES.TEMPTED, FISH_STATES.HITTING];
     currentFishState = states[Math.floor(Math.random() * states.length)];
     
     // تحديث فئة السمكة
@@ -198,17 +217,25 @@ function startSmartFishBehavior() {
     switch (currentFishState) {
         case FISH_STATES.CAUTIOUS:
             stateDuration = Math.random() * 3000 + 2000; // 2-5 ثواني
+            fishNearBait = false;
             break;
         case FISH_STATES.EXCITED:
             stateDuration = Math.random() * 2000 + 1000; // 1-3 ثواني
+            fishNearBait = true;
             break;
         case FISH_STATES.TEMPTED:
             stateDuration = Math.random() * 1500 + 500; // 0.5-2 ثانية
+            fishNearBait = true;
+            break;
+        case FISH_STATES.HITTING:
+            stateDuration = 600; // قصير جداً - لحظة العض
+            fishNearBait = true;
+            handleFishHitting();
             break;
     }
     
     // تحديد إذا كان هذا هو الوقت المناسب للنقر
-    if (currentFishState === FISH_STATES.TEMPTED && Math.random() < 0.7) {
+    if ((currentFishState === FISH_STATES.TEMPTED || currentFishState === FISH_STATES.HITTING) && Math.random() < 0.7) {
         wasInClickWindow = true;
         
         // نافذة قصيرة للنقر
@@ -238,10 +265,12 @@ function handleFishClick() {
     if (wasInClickWindow) {
         // نجح النقر!
         catchFish();
+        playSound('catch');
         wasInClickWindow = false;
     } else {
         // فشل - السمكة حذرة جداً
         showWarningMessage();
+        playSound('warning');
         wasInClickWindow = false;
     }
 }
@@ -260,6 +289,9 @@ function fishEscape() {
     currentFish.className = 'smart-fish fish-escape';
     wasInClickWindow = false;
     
+    // أكل الخيط والهرب
+    eatFishingLine();
+    
     // إزالة السمكة وإعادة إنشائها
     setTimeout(() => {
         if (currentFish && currentFish.parentNode) {
@@ -274,7 +306,8 @@ function fishEscape() {
     score = Math.max(0, score - 10);
     updateScore();
     
-    showMessage('🐟 السمكة ماهرة جداً!', 'warning');
+    showMessage('🐟 السمكة أكلت الخيط وهربت!', 'warning');
+    playSound('escape');
 }
 
 // إمساك السمكة
@@ -286,6 +319,10 @@ function catchFish() {
     // حساب النقاط
     let points;
     switch (currentFishState) {
+        case FISH_STATES.HITTING:
+        case FISH_STATES.BITE:
+            points = 150; // نقاط عالية جداً للإمساك في لحظة العض
+            break;
         case FISH_STATES.TEMPTED:
             points = 100; // نقاط عالية للإمساك في اللحظة المناسبة
             break;
@@ -310,7 +347,8 @@ function catchFish() {
     showPoints(points);
     
     // أصوات وتأثيرات
-    showMessage(`🎉 أحسنت! +${points} نقطة`, 'success');
+    showMessage(`🎉 ممتاز! +${points} نقطة`, 'success');
+    playSound('catch');
     
     // إزالة السمكة وإنشاء جديدة
     setTimeout(() => {
@@ -419,6 +457,14 @@ style.textContent = `
             transform: translate(-50%, -50%) scale(0.8); 
         }
     }
+    
+    @keyframes lineShake {
+        0% { transform: translateX(0); }
+        25% { transform: translateX(-2px); }
+        50% { transform: translateX(2px); }
+        75% { transform: translateX(-1px); }
+        100% { transform: translateX(0); }
+    }
 `;
 document.head.appendChild(style);
 
@@ -427,5 +473,152 @@ window.addEventListener('beforeunload', cleanup);
 
 // إظهار التعليمات في البداية
 setTimeout(() => {
-    showMessage('🐟 اضغط على السمكة في الوقت المناسب!', 'success');
+    showMessage('🐟 السمكة ذكية وتأكل الخيط - اضغط في اللحظة المناسبة!', 'success');
 }, 2000);
+
+// === وظائف الأصوات والتفاعل مع الخيط ===
+
+// تهيئة الصوت
+function initAudio() {
+    try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+        console.log('Audio not supported');
+    }
+}
+
+// تشغيل الأصوات
+function playSound(type) {
+    if (!audioContext) return;
+    
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    
+    switch (type) {
+        case 'bite':
+            // صوت عض قوي
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            break;
+        case 'catch':
+            // صوت نجاح رائع
+            oscillator.frequency.setValueAtTime(523, audioContext.currentTime);
+            oscillator.frequency.setValueAtTime(659, audioContext.currentTime + 0.1);
+            oscillator.frequency.setValueAtTime(784, audioContext.currentTime + 0.2);
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            break;
+        case 'escape':
+            // صوت هروب سريع
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.2);
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            break;
+        case 'warning':
+            // صوت تحذير
+            oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.15);
+            break;
+    }
+    
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.3);
+}
+
+// تعامل مع حالة HITTING للسمكة
+function handleFishHitting() {
+    if (!currentFish || !fishNearBait) return;
+    
+    currentFishState = FISH_STATES.BITE;
+    
+    // تفعيل تأثير العض
+    triggerBiteEffect();
+    
+    // تشغيل صوت العض
+    playSound('bite');
+    
+    // مؤقت قصير لمحاولة العض
+    setTimeout(() => {
+        if (gameState === 'playing' && currentFishState === FISH_STATES.BITE) {
+            // السمكة حاولت العض - سواء نجحت أو فشلت
+            if (Math.random() > 0.6) {
+                // نجحت في أكل الخيط - تهرب
+                setTimeout(() => {
+                    fishEscape();
+                }, 300);
+            } else {
+                // فشلت في الأكل - تظل تحاول أو تهرب
+                setTimeout(() => {
+                    if (Math.random() > 0.3) {
+                        fishEscape();
+                    } else {
+                        // تبقى لحظات أطول
+                        currentFishState = FISH_STATES.TEMPTED;
+                    }
+                }, 200);
+            }
+        }
+    }, 500);
+}
+
+// تفعيل تأثير العض
+function triggerBiteEffect() {
+    if (!biteEffect) return;
+    
+    biteEffect.classList.add('active');
+    
+    // إضافة تأثير موجي للخيط
+    if (fishingLine) {
+        fishingLine.style.animation = 'lineFloat 2s ease-in-out infinite, lineShake 0.3s ease-in-out 2';
+    }
+    
+    // إضافة تأثير للخيط
+    if (hookPoint) {
+        hookPoint.style.animation = 'hookPulse 0.5s ease-in-out 3';
+    }
+    
+    setTimeout(() => {
+        biteEffect.classList.remove('active');
+        if (fishingLine) {
+            fishingLine.style.animation = 'lineFloat 2s ease-in-out infinite';
+        }
+        if (hookPoint) {
+            hookPoint.style.animation = 'hookPulse 2s ease-in-out infinite';
+        }
+    }, 800);
+}
+
+// أكل الخيط والهرب
+function eatFishingLine() {
+    if (!biteEffect) return;
+    
+    // تأثير أكل الخيط
+    biteEffect.classList.add('active');
+    biteEffect.style.background = 'radial-gradient(circle, rgba(255, 0, 0, 0.8) 0%, transparent 70%)';
+    
+    // هز الخيط
+    if (fishingLine) {
+        fishingLine.style.animation = 'lineFloat 2s ease-in-out infinite, lineShake 0.5s ease-in-out 3';
+    }
+    
+    // صوت أكل الخيط
+    setTimeout(() => {
+        playSound('bite');
+    }, 200);
+    
+    // إيقاف التأثير
+    setTimeout(() => {
+        biteEffect.classList.remove('active');
+        biteEffect.style.background = '';
+        if (fishingLine) {
+            fishingLine.style.animation = 'lineFloat 2s ease-in-out infinite';
+        }
+    }, 1000);
+}
