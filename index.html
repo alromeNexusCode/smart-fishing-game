@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة السمك والصياد - Fishing Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;700;800&family=Cairo:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#005C97">
+    <meta name="description" content="لعبة السمك والصياد - لعبة ممتعة تحت الماء">
+</head>
+<body>
+    <div class="game-container">
+        <!-- شريط المعلومات العلوي -->
+        <div class="hud">
+            <div class="hud-content">
+                <div class="timer">
+                    <span class="label">الوقت:</span>
+                    <span id="timer" class="value">60</span>
+                    <span class="unit">ثانية</span>
+                </div>
+                <div class="score">
+                    <span class="label">النتيجة:</span>
+                    <span id="score" class="value">0</span>
+                </div>
+                <div class="high-score">
+                    <span class="label">أفضل نتيجة:</span>
+                    <span id="high-score" class="value">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- منطقة اللعبة -->
+        <div class="game-area" id="gameArea">
+            <!-- القارب والصياد -->
+            <div class="boat-container">
+                <div class="boat">
+                    <div class="fisherman">
+                        <div class="fisherman-body"></div>
+                        <div class="fisherman-hat"></div>
+                        <div class="fishing-rod">
+                            <div class="rod-tip"></div>
+                            <div class="line"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- السنارة -->
+            <div class="fishing-hook" id="fishingHook">
+                <div class="hook-point"></div>
+            </div>
+
+            <!-- منطقة الماء -->
+            <div class="water-surface"></div>
+        </div>
+
+        <!-- السمكات -->
+        <div class="fish-container" id="fishContainer"></div>
+
+        <!-- شاشة البداية -->
+        <div class="start-screen" id="startScreen">
+            <div class="modal-content">
+                <h1 class="title">🎣 لعبة السمك والصياد</h1>
+                <div class="instructions">
+                    <p>🎯 اضغط على السمك لتجذبها نحو السنارة</p>
+                    <p>🎉 كلما وصلت السمك للسنارة، كلما كسبت نقاطاً أكثر</p>
+                    <p>⏰ لديك 60 ثانية فقط!</p>
+                </div>
+                <button class="start-btn" id="startBtn">🚀 ابدأ اللعب</button>
+            </div>
+        </div>
+
+        <!-- شاشة النتائج -->
+        <div class="results-modal" id="resultsModal">
+            <div class="modal-content">
+                <h2 class="result-title" id="resultTitle">انتهى الوقت!</h2>
+                <div class="final-score">
+                    <span class="label">نتيجتك النهائية:</span>
+                    <span class="score-value" id="finalScore">0</span>
+                </div>
+                <div class="best-score">
+                    <span class="label">أفضل نتيجة:</span>
+                    <span class="score-value" id="bestScore">0</span>
+                </div>
+                <div class="fish-caught">
+                    <span class="label">عدد الأسماك المصطادة:</span>
+                    <span class="score-value" id="fishCaught">0</span>
+                </div>
+                <button class="restart-btn" id="restartBtn">🔄 العب مرة أخرى</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- تأثيرات الفقاعات -->
+    <div class="bubbles" id="bubblesContainer"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

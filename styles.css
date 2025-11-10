@@ -1,0 +1,643 @@
+/* استيراد الخطوط العربية */
+@import url('https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;700;800&family=Cairo:wght@400;500;700&display=swap');
+
+/* متغيرات الألوان */
+:root {
+    --ocean-deep: #005C97;
+    --ocean-middle: #369EBF;
+    --ocean-light: #86D1D8;
+    --ivory-panel: rgba(255, 250, 235, 0.8);
+    --text-primary: #4A443A;
+    --cta-gradient: linear-gradient(135deg, #FF8C42 0%, #FFB347 100%);
+    --fish-common: #FFD700;
+    --fish-uncommon: #FF6B6B;
+    --fish-rare: #A779E4;
+    --fish-smart: #333333;
+    --success: #50C878;
+    --warning: #FFA500;
+}
+
+/* إعداد عام */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Cairo', sans-serif;
+    background: linear-gradient(180deg, var(--ocean-deep) 0%, var(--ocean-middle) 50%, var(--ocean-light) 100%);
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+}
+
+/* حاوية اللعبة الرئيسية */
+.game-container {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+/* شريط المعلومات العلوي */
+.hud {
+    background: var(--ivory-panel);
+    backdrop-filter: blur(12px);
+    padding: 16px 24px;
+    z-index: 100;
+    position: relative;
+}
+
+.hud-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.timer, .score, .high-score {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    font-weight: 700;
+}
+
+.timer .label, .score .label, .high-score .label {
+    color: var(--text-primary);
+    font-size: 16px;
+}
+
+.timer .value, .score .value, .high-score .value {
+    color: var(--ocean-deep);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.timer .unit {
+    color: var(--text-primary);
+    font-size: 14px;
+}
+
+/* منطقة اللعبة */
+.game-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(180deg, transparent 0%, rgba(54, 158, 191, 0.3) 20%, rgba(134, 209, 216, 0.4) 100%);
+}
+
+/* القارب والصياد */
+.boat-container {
+    position: absolute;
+    left: 50px;
+    top: 20%;
+    z-index: 50;
+}
+
+.boat {
+    width: 120px;
+    height: 60px;
+    background: #8B4513;
+    border-radius: 60px 60px 0 0;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.fisherman {
+    position: absolute;
+    top: -30px;
+    left: 20px;
+    width: 40px;
+    height: 50px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.fisherman-body {
+    width: 25px;
+    height: 35px;
+    background: #654321;
+    border-radius: 12px 12px 8px 8px;
+    position: relative;
+}
+
+.fisherman-hat {
+    width: 30px;
+    height: 8px;
+    background: #333;
+    border-radius: 15px 15px 0 0;
+    margin-bottom: 2px;
+}
+
+.fishing-rod {
+    position: absolute;
+    top: -40px;
+    left: 15px;
+    width: 120px;
+    height: 2px;
+    background: #8B4513;
+    transform: rotate(45deg);
+    transform-origin: left center;
+}
+
+.rod-tip {
+    position: absolute;
+    right: -5px;
+    top: -3px;
+    width: 10px;
+    height: 4px;
+    background: #666;
+    border-radius: 0 2px 2px 0;
+}
+
+.line {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 2px;
+    height: 200px;
+    background: rgba(0, 0, 0, 0.2);
+    transform: rotate(45deg);
+    transform-origin: top left;
+}
+
+/* السنارة */
+.fishing-hook {
+    position: absolute;
+    left: 180px;
+    top: 45%;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #666;
+    border-top: none;
+    border-right: none;
+    border-radius: 0 0 8px 8px;
+    transform: rotate(-45deg);
+    z-index: 40;
+    animation: hookGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes hookGlow {
+    0% { box-shadow: 0 0 5px rgba(255, 255, 255, 0.5); }
+    100% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.8); }
+}
+
+/* سطح الماء */
+.water-surface {
+    position: absolute;
+    top: 30%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+    z-index: 10;
+}
+
+/* حاوية السمك */
+.fish-container {
+    position: absolute;
+    top: 25%;
+    left: 20%;
+    right: 10%;
+    bottom: 10%;
+    z-index: 30;
+}
+
+/* سمكة حذرة */
+.smart-fish {
+    position: absolute;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    animation: fishSwim 4s ease-in-out infinite;
+}
+
+.fish-body {
+    width: 40px;
+    height: 25px;
+    background: var(--fish-smart);
+    border-radius: 20px;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.fish-body::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -8px;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-left: 8px solid var(--fish-smart);
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+}
+
+.fish-eye {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 6px;
+    height: 6px;
+    background: #fff;
+    border-radius: 50%;
+    border: 1px solid #000;
+}
+
+.fish-pupil {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 3px;
+    height: 3px;
+    background: #000;
+    border-radius: 50%;
+}
+
+.fish-eyes {
+    position: absolute;
+    top: 8px;
+    left: 20px;
+    width: 6px;
+    height: 6px;
+    background: #fff;
+    border-radius: 50%;
+    border: 1px solid #000;
+    animation: eyeBlink 3s ease-in-out infinite;
+}
+
+@keyframes eyeBlink {
+    0%, 100% { height: 6px; }
+    50% { height: 1px; }
+}
+
+/* حالة السمكة الحذرة */
+.fish-cautious {
+    animation: cautiousMove 2s ease-in-out infinite;
+}
+
+.fish-cautious .fish-body {
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+}
+
+.fish-cautious::before {
+    content: '⚠️';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    animation: warningFloat 1.5s ease-in-out infinite;
+}
+
+@keyframes warningFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-5px); }
+}
+
+/* حالة السمكة متحمسة */
+.fish-excited {
+    animation: excitedMove 1.5s ease-in-out infinite;
+}
+
+.fish-excited .fish-body {
+    box-shadow: 0 0 15px rgba(255, 165, 0, 0.6);
+}
+
+.fish-excited::before {
+    content: '💖';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    animation: loveFloat 1s ease-in-out infinite;
+}
+
+@keyframes loveFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-8px); }
+}
+
+/* حالة السمكة محمسة للطرح */
+.fish-tempted {
+    animation: temptedMove 1s ease-in-out infinite;
+}
+
+.fish-tempted .fish-body {
+    box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+}
+
+.fish-tempted::before {
+    content: '🍽️';
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px;
+    animation: hungryBounce 0.8s ease-in-out infinite;
+}
+
+@keyframes hungryBounce {
+    0%, 100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.2); }
+}
+
+/* الطعم */
+.bait {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #8B4513;
+    border-radius: 50%;
+    border: 2px solid #654321;
+    animation: baitTug 0.5s ease-in-out infinite;
+}
+
+@keyframes baitTug {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+}
+
+/* السمكة تهرب */
+.fish-escape {
+    animation: escape 1s ease-out forwards !important;
+}
+
+.fish-escape .fish-body {
+    animation: escapeShine 0.3s ease-in-out;
+}
+
+@keyframes escape {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.2) translateX(20px); }
+    100% { opacity: 0; transform: scale(0.8) translateX(50px); }
+}
+
+@keyframes escapeShine {
+    0% { box-shadow: 0 0 5px rgba(0, 0, 0, 0.5); }
+    50% { box-shadow: 0 0 25px rgba(255, 255, 255, 0.8); }
+    100% { box-shadow: 0 0 5px rgba(0, 0, 0, 0.5); }
+}
+
+/* السمكة محبوسة في السنارة */
+.fish-caught {
+    animation: caught 0.5s ease-out forwards;
+}
+
+.fish-caught .fish-body {
+    filter: grayscale(0.5);
+}
+
+.fish-caught::before {
+    content: '🏆';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 16px;
+    animation: victoryBounce 0.5s ease-out;
+}
+
+@keyframes caught {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1) translateX(10px); }
+    100% { transform: scale(0.9) translateX(20px); }
+}
+
+@keyframes victoryBounce {
+    0% { transform: translateX(-50%) scale(0.5); }
+    50% { transform: translateX(-50%) scale(1.3); }
+    100% { transform: translateX(-50%) scale(1); }
+}
+
+/* تأثير النقاط */
+.points-popup {
+    position: absolute;
+    color: #FFD700;
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    font-size: 20px;
+    font-weight: 800;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    animation: pointsUp 1s ease-out forwards;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+@keyframes pointsUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    50% { opacity: 1; transform: translateY(-20px) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(1.1); }
+}
+
+/* شاشة البداية والنتائج */
+.start-screen, .results-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: var(--ivory-panel);
+    backdrop-filter: blur(16px);
+    padding: 48px;
+    border-radius: 24px;
+    text-align: center;
+    max-width: 500px;
+    box-shadow: 0 8px 24px rgba(40, 20, 0, 0.15);
+    animation: modalAppear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalAppear {
+    0% { transform: scale(0.9) translateY(20px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.title {
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--ocean-deep);
+    margin-bottom: 24px;
+}
+
+.instructions {
+    margin-bottom: 32px;
+    line-height: 1.6;
+}
+
+.instructions p {
+    margin-bottom: 12px;
+    font-size: 16px;
+    color: var(--text-primary);
+}
+
+.start-btn, .restart-btn {
+    background: var(--cta-gradient);
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    box-shadow: 0 4px 12px rgba(255, 140, 66, 0.4);
+}
+
+.start-btn:hover, .restart-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(255, 140, 66, 0.6);
+}
+
+.start-btn:active, .restart-btn:active {
+    transform: scale(0.97);
+}
+
+/* شاشة النتائج */
+.result-title {
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--ocean-deep);
+    margin-bottom: 24px;
+}
+
+.final-score, .best-score, .fish-caught {
+    margin: 16px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 20px;
+}
+
+.score-value {
+    font-family: 'Baloo Bhaijaan 2', cursive;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--success);
+}
+
+/* تأثيرات الفقاعات */
+.bubbles {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.bubble {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    animation: bubbleFloat 6s ease-in-out infinite;
+}
+
+@keyframes bubbleFloat {
+    0% {
+        transform: translateY(100vh) scale(0);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+        transform: translateY(90vh) scale(0.1);
+    }
+    90% {
+        opacity: 1;
+        transform: translateY(10vh) scale(0.8);
+    }
+    100% {
+        transform: translateY(-10vh) scale(0);
+        opacity: 0;
+    }
+}
+
+/* أنواع الحركة للسمك */
+@keyframes fishSwim {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    25% { transform: translateX(10px) rotate(2deg); }
+    75% { transform: translateX(-10px) rotate(-2deg); }
+}
+
+@keyframes cautiousMove {
+    0%, 100% { transform: translateX(0) translateY(0); }
+    50% { transform: translateX(15px) translateY(-5px); }
+}
+
+@keyframes excitedMove {
+    0%, 100% { transform: translateX(0) scale(1); }
+    50% { transform: translateX(-8px) scale(1.05); }
+}
+
+@keyframes temptedMove {
+    0%, 100% { transform: translateX(0) scale(1); }
+    25% { transform: translateX(20px) scale(1.1); }
+    75% { transform: translateX(-15px) scale(0.95); }
+}
+
+/* التجاوب */
+@media (max-width: 768px) {
+    .hud-content {
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .timer, .score, .high-score {
+        font-size: 14px;
+    }
+    
+    .timer .value, .score .value, .high-score .value {
+        font-size: 20px;
+    }
+    
+    .title {
+        font-size: 32px;
+    }
+    
+    .modal-content {
+        padding: 32px;
+        margin: 16px;
+    }
+    
+    .boat-container {
+        left: 20px;
+        top: 25%;
+    }
+    
+    .fishing-hook {
+        left: 120px;
+    }
+    
+    .fish-body {
+        width: 32px;
+        height: 20px;
+    }
+    
+    .fish-body::after {
+        border-left: 6px solid var(--fish-smart);
+        border-top: 4px solid transparent;
+        border-bottom: 4px solid transparent;
+    }
+}
+
+/* إخفاء العناصر */
+.hidden {
+    display: none !important;
+}
