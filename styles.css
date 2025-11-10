@@ -166,25 +166,116 @@ body {
     transform-origin: top left;
 }
 
-/* السنارة */
-.fishing-hook {
+/* السنارة الجديدة */
+.fishing-line {
     position: absolute;
     left: 180px;
     top: 45%;
-    width: 12px;
-    height: 12px;
-    border: 2px solid #666;
+    z-index: 40;
+}
+
+.line-string {
+    position: absolute;
+    top: -180px;
+    left: 2px;
+    width: 2px;
+    height: 180px;
+    background: linear-gradient(to bottom, 
+        rgba(0, 0, 0, 0.3) 0%,
+        rgba(0, 0, 0, 0.1) 50%,
+        rgba(139, 69, 19, 0.8) 100%
+    );
+    transform: rotate(-45deg);
+    transform-origin: bottom center;
+    animation: lineFloat 3s ease-in-out infinite;
+}
+
+.hook-point {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    border: 2px solid #8B4513;
     border-top: none;
     border-right: none;
     border-radius: 0 0 8px 8px;
     transform: rotate(-45deg);
     z-index: 40;
-    animation: hookGlow 2s ease-in-out infinite alternate;
+    animation: hookPulse 2s ease-in-out infinite;
 }
 
-@keyframes hookGlow {
-    0% { box-shadow: 0 0 5px rgba(255, 255, 255, 0.5); }
-    100% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.8); }
+.bait {
+    position: absolute;
+    top: 12px;
+    left: 8px;
+    width: 8px;
+    height: 8px;
+    background: #8B4513;
+    border-radius: 50%;
+    border: 1px solid #654321;
+    animation: baitWiggle 1.5s ease-in-out infinite;
+    box-shadow: 0 0 5px rgba(139, 69, 19, 0.5);
+}
+
+/* تأثير أكل الخيط */
+.bite-effect {
+    position: absolute;
+    left: 190px;
+    top: 47%;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle, rgba(255, 0, 0, 0.8) 0%, transparent 70%);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    animation: biteRipple 0.6s ease-out;
+}
+
+.bite-effect.active {
+    opacity: 1;
+    animation: biteRipple 0.6s ease-out;
+}
+
+/* أنيميشن */
+@keyframes lineFloat {
+    0%, 100% { transform: rotate(-45deg) translateX(0); }
+    50% { transform: rotate(-43deg) translateX(2px); }
+}
+
+@keyframes hookPulse {
+    0% { 
+        box-shadow: 0 0 5px rgba(139, 69, 19, 0.5);
+        transform: rotate(-45deg) scale(1);
+    }
+    50% { 
+        box-shadow: 0 0 15px rgba(255, 165, 0, 0.8);
+        transform: rotate(-45deg) scale(1.1);
+    }
+    100% { 
+        box-shadow: 0 0 5px rgba(139, 69, 19, 0.5);
+        transform: rotate(-45deg) scale(1);
+    }
+}
+
+@keyframes baitWiggle {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(2px) translateY(1px); }
+    75% { transform: translateX(-2px) translateY(-1px); }
+}
+
+@keyframes biteRipple {
+    0% { 
+        opacity: 1; 
+        transform: scale(0.5);
+    }
+    50% { 
+        opacity: 0.8; 
+        transform: scale(1.5);
+    }
+    100% { 
+        opacity: 0; 
+        transform: scale(2);
+    }
 }
 
 /* سطح الماء */
